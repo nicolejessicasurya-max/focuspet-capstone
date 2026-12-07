@@ -1,9 +1,13 @@
 import streamlit as st
 import time
-from logic import get_initial_tasks, add_task, update_task, delete_task, filter_tasks, buy_accessory, get_summary_stats, export_tasks_to_json
 from pets import draw_cozy_pet
+from logic import (
+    get_initial_data, validasi_input, tambah_target,
+    ubah_target, hapus_target, cari_dan_filter,
+    hitung_xp_dan_statistik, export_ke_json
+)
 
-st.set_page_config(page_title="FocusPet Cozy - Capstone", page_icon="🧸", layout="centered")
+st.set_page_config(page_title="FocusPet Cozy Studio", page_icon="🧸", layout="centered")
 
 st.markdown("""
 <style>
@@ -17,42 +21,60 @@ st.markdown("""
 </style>
 """, unsafe_allow_html=True)
 
-for k, v in [("xp", 0), ("total_xp", 0), ("owned", []), ("equipped", []), ("running", False)]:
+for k, v in [
+    ("data_belajar", get_initial_data()),
+    ("xp_spent", 0),
+    ("owned", []),
+    ("equipped", []),
+    ("running", False)
+]:
     if k not in st.session_state:
         st.session_state[k] = v
 
+total_menit, total_xp_earned, mapel_menit = hitung_xp_dan_statistik(st.session_state.data_belajar)
+saldo_xp = max(0, total_xp_earned - st.session_state.xp_spent)
+
 BUDDIES = {
     "🐻 Beruang Cokelat (Koko)": "Halo! Koko siap nemenin kamu belajar pelan-pelan sampai selesai.",
-    "🐱 Kucing Oyen (Mochi)": "Meow~ Mochi duduk manis di sini nemenin kamu fokus ya!",
-    "🐶 Anjing Bernese (Bruno)": "Guk! Bruno senang banget kalau diajak belajar bareng kamu!",
+    "🐱 Kucing Oyen (Mochi)": "Meow~ Mochi siap nemenin kamu belajar dengan penuh semangat!",
+    "🐶 Anjing Bernese (Bruno)": "Guk! Bruno senang banget kalau diajak belajar bareng kamu!"
 }
+
 SHOP = {
-    "👓 Kacamata Baca Tipis": 150,
-    "🕶️ Kacamata Hitam Keren": 250,
-    "🎀 Pita Leher Hitam": 350,
-    "🧣 Syal Rajut Merah": 500,
-    "🎧 Headphone Beige": 750,
-    "🧢 Topi Baret Cokelat": 1000
+    "👓 Kacamata Baca Tipis": 20,
+    "🕶️ Kacamata Hitam Keren": 25,
+    "🎀 Pita Leher Hitam": 30,
+    "🧣 Syal Rajut Merah": 40,
+    "🎧 Headphone Beige": 50,
+    "🧢 Topi Baret Cokelat": 70
 }
-DURATIONS = {"⚡ Mode Uji Demo (5 Detik)": (5, 50), "🟢 Sesi Singkat (10 Menit)": (600, 40), "🟡 Pomodoro (25 Menit)": (1500, 100), "🔴 Maraton (45 Menit)": (2700, 200)}
+
+DURATIONS = {
+    "⚡ Mode Uji Coba (5 Detik)": (5, 25, 50),
+    "🟢 Sesi Singkat (10 Menit)": (600, 10, 40),
+    "🟡 Pomodoro (25 Menit)": (1500, 25, 100),
+    "🔴 Maraton (45 Menit)": (2700, 45, 200)
+}
 
 with st.sidebar:
     st.markdown("## 🧸 Toko & Lemari Cozy")
     c1, c2 = st.columns(2)
-    c1.metric("✨ Saldo XP", st.session_state.xp)
-    c2.metric("🌱 Level", f"Lv. {(st.session_state.total_xp // 100) + 1}")
+    c1.metric("✨ Saldo XP", saldo_xp)
+    c2.metric("🌱 Level", f"Lv. {(total_xp_earned // 100) + 1}")
     st.divider()
     item = st.selectbox("Pilih Aksesoris:", list(SHOP.keys()))
     cost = SHOP[item]
-    st.progress(min(st.session_state.xp / cost, 1.0), text=f"Harga: {cost} XP")
+    st.progress(min(saldo_xp / cost, 1.0), text=f"Harga: {cost} XP")
     if st.button("🛍️ Beli Aksesoris", use_container_width=True):
-        ok, new_xp, msg = buy_accessory(st.session_state.xp, st.session_state.owned, item, cost)
-        if ok:
-            st.session_state.xp = new_xp
+        if item in st.session_state.owned:
+            st.warning("Sudah ada di lemari!")
+        elif saldo_xp >= cost:
+            st.session_state.xp_spent += cost
+            st.session_state.owned.append(item)
             st.session_state.equipped.append(item)
             st.rerun()
         else:
-            st.error(msg)
+            st.error(f"XP kurang {cost - saldo_xp} lagi!")
     st.divider()
     st.subheader("🎒 Lemari (Pasang / Lepas)")
     if st.session_state.owned:
@@ -61,43 +83,44 @@ with st.sidebar:
             st.session_state.equipped = eq_baru
             st.rerun()
     else:
-        st.caption("Kosong. Selesaikan sesi belajar dulu!")
+        st.caption("Kosong. Beli aksesoris dulu di atas!")
 
-st.markdown("<h1 style='text-align:center; margin-bottom:2px;'>🧸 FocusPet Cozy</h1>", unsafe_allow_html=True)
-st.info("📌 **Rumusan Masalah:** Aplikasi ini dibuat untuk **pelajar/siswa SMA** yang mengalami masalah **sulit menjaga fokus belajar dan menunda tugas**, dengan menggabungkan timer Pomodoro, perencana target belajar, dan sistem reward *Study Buddy*.")
+st.markdown("<h1 style='text-align:center; margin-bottom:4px;'>🧸 FocusPet Cozy</h1>", unsafe_allow_html=True)
+st.info("**Rumusan Masalah:** Aplikasi ini dibuat untuk **pelajar/siswa SMA** yang mengalami masalah **sulit menjaga fokus belajar dan sering menunda tugas**, dengan menggabungkan timer Pomodoro, perencana target belajar (CRUD), dan sistem gamifikasi merawat *Study Buddy* virtual.")
 
-tab1, tab2, tab3 = st.tabs(["⏱️ Timer & Study Buddy", "📝 Kelola Target (CRUD)", "📊 Dashboard & Ekspor"])
+tab1, tab2, tab3 = st.tabs(["⏱️ Timer & Study Buddy", "📝 Perencana Target (CRUD)", "📊 Statistik & Grafik"])
 
 with tab1:
     buddy = st.selectbox("Pilih Teman Belajarmu:", list(BUDDIES.keys()))
     col1, col2 = st.columns([1, 1.2])
     with col1:
-        st.markdown(f'<div class="cozy-card" style="text-align:center;">{draw_cozy_pet(buddy, st.session_state.equipped, st.session_state.running)}</div>', unsafe_allow_html=True)
+        st.markdown(f'<div class="cozy-card" style="text-align:center;">{draw_cozy_pet(buddy, st.session_state.equipped)}</div>', unsafe_allow_html=True)
     with col2:
-        badges = "".join([f"<span style='background:#475569; color:#f8fafc; padding:4px 11px; border-radius:12px; margin:2px; font-size:12px; display:inline-block;'>{i}</span>" for i in st.session_state.equipped]) or "<span style='color:#94a3b8; font-size:13px;'>Belum ada aksesoris</span>"
+        badges = "".join([f"<span style='background:#475569; color:#f8fafc; padding:4px 11px; border-radius:12px; margin:2px; font-size:12px; display:inline-block;'>{i}</span>" for i in st.session_state.equipped]) or "<span style='color:#94a3b8; font-size:13px;'>Belum ada aksesoris dipakai</span>"
         st.markdown(f'<div class="cozy-card"><h3 style="margin:0;">{buddy}</h3><p style="font-style:italic; color:#cbd5e1; margin:10px 0;">"{BUDDIES[buddy]}"</p><b>Dipakai:</b><br>{badges}</div>', unsafe_allow_html=True)
 
     st.divider()
-    daftar_belum = [t["judul"] for t in st.session_state.tasks if t["status"] == "Belum Selesai"]
-    tc1, tc2 = st.columns(2)
-    with tc1:
-        pilih_daftar = st.selectbox("📋 Ambil dari Daftar Target:", ["(Ketik Target Sendiri)"] + daftar_belum)
-    with tc2:
-        ketik_bebas = st.text_input("✍️ Atau Tulis Target Belajar Bebas:", placeholder="Contoh: Latihan UTBK Matematika...")
-
-    pilihan_tugas = ketik_bebas.strip() if ketik_bebas.strip() else (pilih_daftar if pilih_daftar != "(Ketik Target Sendiri)" else "Sesi Belajar Fokus")
+    c_in1, c_in2 = st.columns(2)
+    with c_in1:
+        mapel_in = st.text_input("📚 Mata Pelajaran:", placeholder="Contoh: Matematika")
+    with c_in2:
+        task_in = st.text_input("🎯 Target Belajar:", placeholder="Contoh: Latihan Soal Bab 3")
 
     cd1, cd2 = st.columns([1.6, 1])
     with cd1:
         dur = st.selectbox("Pilih Durasi:", list(DURATIONS.keys()))
-        sec, rew = DURATIONS[dur]
+        sec, menit_catat, rew = DURATIONS[dur]
     with cd2:
-        st.metric("Hadiah Sesi", f"+{rew} XP")
+        st.metric("Hadiah", f"+{rew} XP")
 
     b1, b2 = st.columns(2)
     if b1.button("▶️ Mulai Fokus", type="primary", use_container_width=True):
-        st.session_state.running = True
-        st.rerun()
+        ok, err = validasi_input(mapel_in, task_in, menit_catat)
+        if not ok:
+            st.error(err)
+        else:
+            st.session_state.running = True
+            st.rerun()
     if b2.button("⏹️ Stop / Reset", use_container_width=True):
         st.session_state.running = False
         st.rerun()
@@ -108,85 +131,79 @@ with tab1:
             if not st.session_state.running:
                 break
             m, s = divmod(r, 60)
-            t_box.markdown(f'<div class="timer-box"><div style="color:#fbbf24; font-weight:700; font-size:12px;">SEDANG FOKUS</div><div style="font-family:monospace; font-size:74px; font-weight:800;">{m:02d}:{s:02d}</div><div>🎯 {pilihan_tugas}</div></div>', unsafe_allow_html=True)
+            t_box.markdown(f'<div class="timer-box"><div style="color:#fbbf24; font-weight:700; font-size:12px;">SEDANG FOKUS</div><div style="font-family:monospace; font-size:74px; font-weight:800;">{m:02d}:{s:02d}</div><div>🎯 {mapel_in}: {task_in}</div></div>', unsafe_allow_html=True)
             p_bar.progress((sec - r) / sec)
             time.sleep(1)
         if st.session_state.running:
             st.session_state.running = False
-            st.session_state.xp += rew
-            st.session_state.total_xp += rew
-            for t in st.session_state.tasks:
-                if t["judul"] == pilihan_tugas:
-                    t["status"] = "Selesai"
+            st.session_state.data_belajar = tambah_target(st.session_state.data_belajar, mapel_in, task_in, menit_catat, rew, "Selesai")
             st.balloons()
             st.rerun()
     else:
         mi, si = divmod(sec, 60)
-        t_box.markdown(f'<div class="timer-box"><div style="color:#94a3b8; font-weight:700; font-size:12px;">SIAP MULAI</div><div style="font-family:monospace; font-size:74px; font-weight:800;">{mi:02d}:{si:02d}</div><div>🎯 Target: {pilihan_tugas}</div></div>', unsafe_allow_html=True)
+        t_box.markdown(f'<div class="timer-box"><div style="color:#94a3b8; font-weight:700; font-size:12px;">SIAP MULAI</div><div style="font-family:monospace; font-size:74px; font-weight:800;">{mi:02d}:{si:02d}</div><div>Isi Mapel & Target lalu tekan Mulai Fokus</div></div>', unsafe_allow_html=True)
 
 with tab2:
-    st.subheader("➕ Tambah Target Belajar")
-    with st.form("form_tambah", clear_on_submit=True):
-        f_judul = st.text_input("Judul Target:")
-        fc1, fc2, fc3 = st.columns(3)
-        f_mapel = fc1.text_input("Mapel:", value="Matematika")
-        f_dur = fc2.number_input("Durasi (menit):", min_value=-10, max_value=180, value=25)
-        f_prio = fc3.selectbox("Prioritas:", ["Tinggi", "Sedang", "Rendah"])
-        if st.form_submit_button("Simpan Target"):
-            ok, msg = add_task(st.session_state.tasks, f_judul, f_mapel, f_dur, f_prio)
-            if ok:
-                st.success(msg)
-                st.rerun()
-            else:
-                st.error(msg)
+    st.subheader("📋 Daftar & Perencana Target Belajar (CRUD)")
+    cf1, cf2 = st.columns([2, 1])
+    with cf1:
+        kw = st.text_input("🔍 Cari Mapel / Target (Case-Insensitive):", placeholder="Ketik kata kunci...")
+    with cf2:
+        f_stat = st.selectbox("Filter Status:", ["Semua", "Selesai", "Belum Selesai"])
 
-    st.divider()
-    st.subheader("🔍 Cari & Filter Daftar Target")
-    sc1, sc2, sc3 = st.columns(3)
-    kw = sc1.text_input("Cari Judul / Mapel:")
-    st_f = sc2.selectbox("Status:", ["Semua", "Belum Selesai", "Selesai"])
-    pr_f = sc3.selectbox("Prioritas:", ["Semua", "Tinggi", "Sedang", "Rendah"])
-    hasil = filter_tasks(st.session_state.tasks, kw, st_f, pr_f)
-    if hasil:
-        st.dataframe(hasil, use_container_width=True, hide_index=True)
+    hasil_filter = cari_dan_filter(st.session_state.data_belajar, kw, f_stat)
+    if hasil_filter:
+        st.dataframe(hasil_filter, use_container_width=True, hide_index=True)
     else:
-        st.warning("Data tidak ditemukan.")
+        st.warning("Target belajar tidak ditemukan untuk kata kunci/filter tersebut.")
 
     st.divider()
-    st.subheader("✏️ Edit atau Hapus Target")
-    if st.session_state.tasks:
-        pid = st.selectbox("Pilih ID:", [t["id"] for t in st.session_state.tasks], format_func=lambda x: next(f"#{t['id']} - {t['judul']}" for t in st.session_state.tasks if t["id"] == x))
-        akt = next(t for t in st.session_state.tasks if t["id"] == pid)
-        ec1, ec2 = st.columns(2)
-        e_judul = ec1.text_input("Ubah Judul:", value=akt["judul"])
-        e_mapel = ec2.text_input("Ubah Mapel:", value=akt["mapel"])
-        ec3, ec4, ec5 = st.columns(3)
-        e_dur = ec3.number_input("Ubah Durasi:", min_value=-5, max_value=180, value=akt["durasi_menit"])
-        e_prio = ec4.selectbox("Ubah Prioritas:", ["Tinggi", "Sedang", "Rendah"], index=["Tinggi", "Sedang", "Rendah"].index(akt["prioritas"]))
-        e_stat = ec5.selectbox("Ubah Status:", ["Belum Selesai", "Selesai"], index=["Belum Selesai", "Selesai"].index(akt["status"]))
-        ub1, ub2 = st.columns(2)
-        if ub1.button("💾 Simpan Perubahan", use_container_width=True):
-            ok, msg = update_task(st.session_state.tasks, pid, e_judul, e_mapel, e_dur, e_prio, e_stat)
-            if ok:
-                st.success(msg)
-                st.rerun()
+    col_add, col_edit = st.columns(2)
+    with col_add:
+        st.markdown("#### ➕ Tambah Target Baru")
+        m_baru = st.text_input("Mapel:", key="m_add")
+        t_baru = st.text_input("Target Belajar:", key="t_add")
+        d_baru = st.number_input("Durasi (Menit):", min_value=5, max_value=180, value=25)
+        if st.button("Simpan Target"):
+            ok, err = validasi_input(m_baru, t_baru, d_baru)
+            if not ok:
+                st.error(err)
             else:
-                st.error(msg)
-        if ub2.button("🗑️ Hapus Target", use_container_width=True):
-            delete_task(st.session_state.tasks, pid)
-            st.rerun()
+                st.session_state.data_belajar = tambah_target(st.session_state.data_belajar, m_baru, t_baru, d_baru, d_baru * 4, "Belum Selesai")
+                st.success("Target berhasil ditambahkan!")
+                st.rerun()
+
+    with col_edit:
+        st.markdown("#### ✏️ Edit / Hapus Target")
+        if st.session_state.data_belajar:
+            opsi_id = {f"#{x['id']} - {x['mapel']} ({x['tugas']})": x for x in st.session_state.data_belajar}
+            pilih_str = st.selectbox("Pilih Target:", list(opsi_id.keys()))
+            item_terpilih = opsi_id[pilih_str]
+            tugas_edit = st.text_input("Ubah Nama Target:", value=item_terpilih["tugas"])
+            stat_edit = st.selectbox("Status:", ["Selesai", "Belum Selesai"], index=0 if item_terpilih["status"] == "Selesai" else 1)
+            ce1, ce2 = st.columns(2)
+            if ce1.button("💾 Update"):
+                if not tugas_edit.strip():
+                    st.error("Nama target tidak boleh kosong!")
+                else:
+                    st.session_state.data_belajar = ubah_target(st.session_state.data_belajar, item_terpilih["id"], tugas_edit, stat_edit)
+                    st.rerun()
+            if ce2.button("🗑️ Hapus"):
+                st.session_state.data_belajar = hapus_target(st.session_state.data_belajar, item_terpilih["id"])
+                st.rerun()
 
 with tab3:
-    stats = get_summary_stats(st.session_state.tasks)
-    st.subheader("📊 Ringkasan Produktivitas Belajar")
-    m1, m2, m3, m4 = st.columns(4)
-    m1.metric("Total Target", stats["total_tugas"])
-    m2.metric("Selesai", stats["selesai"])
-    m3.metric("Belum Selesai", stats["belum_selesai"])
-    m4.metric("Menit Fokus", f"{stats['total_menit_selesai']} mnt")
+    st.subheader("📊 Statistik & Grafik Belajar")
+    m1, m2, m3 = st.columns(3)
+    m1.metric("⏱️ Total Waktu Fokus", f"{total_menit} Menit")
+    m2.metric("✨ Total XP Terkumpul", f"{total_xp_earned} XP")
+    selesai_cnt = sum(1 for x in st.session_state.data_belajar if x["status"] == "Selesai")
+    m3.metric("✅ Target Selesai", f"{selesai_cnt} / {len(st.session_state.data_belajar)}")
+
     st.divider()
-    st.subheader("📈 Grafik Durasi Belajar per Mata Pelajaran")
-    if stats["menit_per_mapel"]:
-        st.bar_chart(stats["menit_per_mapel"])
-    st.divider()
-    st.download_button("📥 Unduh Laporan Belajar (.json)", export_tasks_to_json(st.session_state.tasks), "laporan_focuspet.json", "application/json", use_container_width=True)
+    if mapel_menit:
+        st.markdown("#### 📈 Grafik Durasi Belajar per Mata Pelajaran (Menit)")
+        st.bar_chart(mapel_menit)
+
+    json_str = export_ke_json(st.session_state.data_belajar)
+    st.download_button("📥 Ekspor Data Belajar (.JSON)", data=json_str, file_name="focuspet_data.json", mime="application/json")
