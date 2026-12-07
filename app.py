@@ -26,7 +26,14 @@ BUDDIES = {
     "🐱 Kucing Oyen (Mochi)": "Meow~ Mochi duduk manis di sini nemenin kamu fokus ya!",
     "🐶 Anjing Bernese (Bruno)": "Guk! Bruno senang banget kalau diajak belajar bareng kamu!",
 }
-SHOP = {"👓 Kacamata Baca Tipis": 20, "🎀 Pita Leher Krem": 30, "🧣 Syal Rajut Hangat": 40, "🎧 Headphone Beige": 50, "🧢 Topi Baret Cokelat": 70, "📔 Buku Catatan Kecil": 90}
+SHOP = {
+    "👓 Kacamata Baca Tipis": 150,
+    "🕶️ Kacamata Hitam Keren": 250,
+    "🎀 Pita Leher Hitam": 350,
+    "🧣 Syal Rajut Merah": 500,
+    "🎧 Headphone Beige": 750,
+    "🧢 Topi Baret Cokelat": 1000
+}
 DURATIONS = {"⚡ Mode Uji Demo (5 Detik)": (5, 50), "🟢 Sesi Singkat (10 Menit)": (600, 40), "🟡 Pomodoro (25 Menit)": (1500, 100), "🔴 Maraton (45 Menit)": (2700, 200)}
 
 with st.sidebar:
