@@ -17,7 +17,7 @@ st.markdown("""
 </style>
 """, unsafe_allow_html=True)
 
-for k, v in [("tasks", get_initial_tasks()), ("xp", 120), ("total_xp", 120), ("owned", ["👓 Kacamata Baca Tipis"]), ("equipped", ["👓 Kacamata Baca Tipis"]), ("running", False)]:
+for k, v in [("tasks", get_initial_tasks()), ("xp", 0), ("total_xp", 0), ("owned", []), ("equipped", []), ("running", False)]:
     if k not in st.session_state:
         st.session_state[k] = v
 
@@ -53,6 +53,8 @@ with st.sidebar:
         if eq_baru != st.session_state.equipped:
             st.session_state.equipped = eq_baru
             st.rerun()
+    else:
+        st.caption("Kosong. Selesaikan sesi belajar dulu!")
 
 st.markdown("<h1 style='text-align:center; margin-bottom:2px;'>🧸 FocusPet Cozy</h1>", unsafe_allow_html=True)
 st.info("📌 **Rumusan Masalah:** Aplikasi ini dibuat untuk **pelajar/siswa SMA** yang mengalami masalah **sulit menjaga fokus belajar dan menunda tugas**, dengan menggabungkan timer Pomodoro, perencana target belajar, dan sistem reward *Study Buddy*.")
@@ -70,7 +72,14 @@ with tab1:
 
     st.divider()
     daftar_belum = [t["judul"] for t in st.session_state.tasks if t["status"] == "Belum Selesai"]
-    pilihan_tugas = st.selectbox("🎯 Target Belajar Aktif:", ["(Sesi Belajar Bebas)"] + daftar_belum)
+    tc1, tc2 = st.columns(2)
+    with tc1:
+        pilih_daftar = st.selectbox("📋 Ambil dari Daftar Target:", ["(Ketik Target Sendiri)"] + daftar_belum)
+    with tc2:
+        ketik_bebas = st.text_input("✍️ Atau Tulis Target Belajar Bebas:", placeholder="Contoh: Latihan UTBK Matematika...")
+
+    pilihan_tugas = ketik_bebas.strip() if ketik_bebas.strip() else (pilih_daftar if pilih_daftar != "(Ketik Target Sendiri)" else "Sesi Belajar Fokus")
+
     cd1, cd2 = st.columns([1.6, 1])
     with cd1:
         dur = st.selectbox("Pilih Durasi:", list(DURATIONS.keys()))
@@ -106,7 +115,7 @@ with tab1:
             st.rerun()
     else:
         mi, si = divmod(sec, 60)
-        t_box.markdown(f'<div class="timer-box"><div style="color:#94a3b8; font-weight:700; font-size:12px;">SIAP MULAI</div><div style="font-family:monospace; font-size:74px; font-weight:800;">{mi:02d}:{si:02d}</div><div>Tekan Mulai Fokus untuk kumpulkan XP</div></div>', unsafe_allow_html=True)
+        t_box.markdown(f'<div class="timer-box"><div style="color:#94a3b8; font-weight:700; font-size:12px;">SIAP MULAI</div><div style="font-family:monospace; font-size:74px; font-weight:800;">{mi:02d}:{si:02d}</div><div>🎯 Target: {pilihan_tugas}</div></div>', unsafe_allow_html=True)
 
 with tab2:
     st.subheader("➕ Tambah Target Belajar")
