@@ -1,0 +1,12 @@
+[
+  {"id": 1, "mapel": "Matematika", "tugas": "Latihan Soal Turunan Fungsi", "durasi": 25, "xp": 100, "status": "Selesai"},
+  {"id": 2, "mapel": "Bahasa Inggris", "tugas": "Membaca Teks Analytical Exposition", "durasi": 25, "xp": 100, "status": "Selesai"},
+  {"id": 3, "mapel": "Fisika", "tugas": "Rangkuman Hukum Newton", "durasi": 45, "xp": 200, "status": "Selesai"},
+  {"id": 4, "mapel": "Informatika", "tugas": "Merancang Logika Python Streamlit", "durasi": 45, "xp": 200, "status": "Selesai"},
+  {"id": 5, "mapel": "Kimia", "tugas": "Menghafal Tabel Periodik Golongan A", "durasi": 10, "xp": 40, "status": "Selesai"},
+  {"id": 6, "mapel": "Biologi", "tugas": "Gambar Struktur Sel Hewan", "durasi": 25, "xp": 100, "status": "Selesai"},
+  {"id": 7, "mapel": "Sejarah", "tugas": "Timeline Kemerdekaan Indonesia", "durasi": 10, "xp": 40, "status": "Selesai"},
+  {"id": 8, "mapel": "Ekonomi", "tugas": "Latihan Jurnal Umum Akuntansi", "durasi": 25, "xp": 100, "status": "Selesai"},
+  {"id": 9, "mapel": "Geografi", "tugas": "Analisis Lapisan Atmosfer", "durasi": 10, "xp": 40, "status": "Belum Selesai"},
+  {"id": 10, "mapel": "Bahasa Indonesia", "tugas": "Menulis Teks Editorial", "durasi": 25, "xp": 100, "status": "Belum Selesai"}
+]
