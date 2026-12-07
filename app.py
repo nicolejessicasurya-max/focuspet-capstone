@@ -17,7 +17,7 @@ st.markdown("""
 </style>
 """, unsafe_allow_html=True)
 
-for k, v in [("tasks", get_initial_tasks()), ("xp", 0), ("total_xp", 0), ("owned", []), ("equipped", []), ("running", False)]:
+for k, v in [("xp", 0), ("total_xp", 0), ("owned", []), ("equipped", []), ("running", False)]:
     if k not in st.session_state:
         st.session_state[k] = v
 
